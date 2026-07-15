@@ -3,6 +3,10 @@
 Turn any photo into a printable cross-stitch pattern. Built for a 60+
 audience: upload a photo, pick a size and color count with big friendly
 buttons, and download a PDF with the symbol chart and DMC thread list.
+Available in English and Spanish (site UI and the generated PDF both
+translate; a toggle at the top remembers the choice and defaults to the
+browser's language). Translation strings live in `public/app.js`
+(`I18N`) and `crosspointer/render_pdf.py` (`_STRINGS`).
 
 ## How it works
 

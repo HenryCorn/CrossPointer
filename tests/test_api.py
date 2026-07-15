@@ -46,6 +46,7 @@ def test_generate_rejects_bad_size():
         data={"size": "enormous", "colors": "few"},
     )
     assert resp.status_code == 422
+    assert resp.json()["detail"] == {"error": "invalid_size"}
 
 
 def test_generate_rejects_non_image():
@@ -55,6 +56,7 @@ def test_generate_rejects_non_image():
         data={"size": "small", "colors": "few"},
     )
     assert resp.status_code == 415
+    assert resp.json()["detail"] == {"error": "not_an_image"}
 
 
 @pytest.mark.parametrize("fmt", ["JPEG", "PNG"])
@@ -63,5 +65,25 @@ def test_generate_accepts_jpeg_and_png(fmt):
         "/api/generate",
         files={"image": (f"p.{fmt.lower()}", _photo_bytes(fmt), f"image/{fmt.lower()}")},
         data={"size": "small", "colors": "few"},
+    )
+    assert resp.status_code == 200
+
+
+def test_generate_spanish_pdf():
+    resp = client.post(
+        "/api/generate",
+        files={"image": ("photo.png", _photo_bytes(), "image/png")},
+        data={"size": "small", "colors": "few", "lang": "es"},
+    )
+    assert resp.status_code == 200
+    pdf = base64.b64decode(resp.json()["pdf_base64"])
+    assert pdf[:5] == b"%PDF-"
+
+
+def test_generate_unknown_lang_falls_back_to_english():
+    resp = client.post(
+        "/api/generate",
+        files={"image": ("photo.png", _photo_bytes(), "image/png")},
+        data={"size": "small", "colors": "few", "lang": "fr"},
     )
     assert resp.status_code == 200

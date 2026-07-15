@@ -29,6 +29,28 @@ h2 { font-size: 1.7rem; margin-bottom: 12px; }
 
 section { margin-top: 8px; }
 
+.lang-toggle {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.lang-toggle button {
+  padding: 10px 20px;
+  font-size: 1rem;
+  font-weight: 700;
+  background: #fff;
+  color: var(--text);
+  border: 2px solid #bbb;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.lang-toggle button.selected {
+  border-color: var(--blue);
+  background: #eef4ff;
+  color: var(--blue-dark);
+}
+
 .step-label {
   font-weight: 700;
   color: var(--blue);
@@ -114,7 +136,8 @@ legend {
   border-radius: 12px;
   cursor: pointer;
 }
-.choices button span {
+.choices button .btn-label { display: block; }
+.choices button .btn-hint {
   display: block;
   font-size: 0.85rem;
   font-weight: 400;

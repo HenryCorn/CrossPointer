@@ -24,6 +24,7 @@ MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 
 SIZES = {"small": 60, "medium": 100, "large": 150}
 COLOR_COUNTS = {"few": 15, "normal": 30, "many": 50}
+LANGUAGES = {"en", "es"}
 
 app = FastAPI(title="CrossPointer")
 app.add_middleware(
@@ -44,25 +45,30 @@ async def generate(
     image: UploadFile = File(...),
     size: str = Form("medium"),
     colors: str = Form("normal"),
+    lang: str = Form("en"),
 ):
+    # Error responses use a machine-readable `error` code (not free text) so
+    # the frontend can show it in whichever language the user picked.
     if size not in SIZES:
-        raise HTTPException(422, f"size must be one of {sorted(SIZES)}")
+        raise HTTPException(422, {"error": "invalid_size"})
     if colors not in COLOR_COUNTS:
-        raise HTTPException(422, f"colors must be one of {sorted(COLOR_COUNTS)}")
+        raise HTTPException(422, {"error": "invalid_colors"})
+    if lang not in LANGUAGES:
+        lang = "en"
 
     data = await image.read()
     if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "Image is too large. Please use a smaller photo.")
+        raise HTTPException(413, {"error": "file_too_large"})
     try:
         img = Image.open(io.BytesIO(data))
         img = ImageOps.exif_transpose(img)  # phone photos carry rotation in EXIF
         img = img.convert("RGB")
     except UnidentifiedImageError:
-        raise HTTPException(415, "That file does not look like a photo. Please upload a JPG or PNG image.")
+        raise HTTPException(415, {"error": "not_an_image"})
 
     pattern = generate_pattern(img, max_stitches=SIZES[size], max_colors=COLOR_COUNTS[colors])
 
-    pdf = render_pdf(pattern, title="My Cross-Stitch Pattern")
+    pdf = render_pdf(pattern, lang=lang)
     chart_png = render_png(pattern)
     preview = render_preview(pattern, max_px=600)
 

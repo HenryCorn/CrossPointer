@@ -30,15 +30,40 @@ ROWS_PER_PAGE = int((PAGE_H - 2 * MARGIN - 14) // CELL)  # 14mm for the page tit
 
 AIDA_14_STITCHES_PER_CM = 14 / 2.54
 
+# DMC color names (e.g. "Salmon Very Light") are the official product names
+# printed on the floss skeins worldwide and are left untranslated on purpose
+# — stitchers shop for thread by these names regardless of language.
+_STRINGS = {
+    "en": {
+        "default_title": "My Cross-Stitch Pattern",
+        "meta": "{w} x {h} stitches   |   {n} DMC colors   |   about {wcm:.0f} x {hcm:.0f} cm on 14-count aida",
+        "legend_heading": "Thread list (DMC floss)",
+        "stitches_suffix": "stitches",
+        "chart_part": " (part {i} of {n})",
+        "chart_heading": "Chart{part} - columns {x0}-{x1}, rows {y0}-{y1}",
+    },
+    "es": {
+        "default_title": "Mi Patrón de Punto de Cruz",
+        "meta": "{w} x {h} puntos   |   {n} colores DMC   |   aprox. {wcm:.0f} x {hcm:.0f} cm en tela aida de 14 puntos",
+        "legend_heading": "Lista de hilos (DMC)",
+        "stitches_suffix": "puntos",
+        "chart_part": " (parte {i} de {n})",
+        "chart_heading": "Gráfico{part} - columnas {x0}-{x1}, filas {y0}-{y1}",
+    },
+}
+
 
 def _luminance(rgb):
     r, g, b = rgb
     return 0.299 * r + 0.587 * g + 0.114 * b
 
 
-def render_pdf(pattern: Pattern, title: str = "Cross-stitch pattern") -> bytes:
+def render_pdf(pattern: Pattern, title: str | None = None, lang: str = "en") -> bytes:
     if len(pattern.colors) > len(SYMBOLS):
         raise ValueError(f"pattern has {len(pattern.colors)} colors; max {len(SYMBOLS)}")
+    strings = _STRINGS.get(lang, _STRINGS["en"])
+    if title is None:
+        title = strings["default_title"]
 
     # Assign the most distinct symbols to the most-used colors.
     counts = pattern.stitch_counts()
@@ -49,13 +74,13 @@ def render_pdf(pattern: Pattern, title: str = "Cross-stitch pattern") -> bytes:
 
     pdf = FPDF(orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(False)
-    _cover_page(pdf, pattern, title)
-    _legend_pages(pdf, pattern, symbol_of, counts)
-    _chart_pages(pdf, pattern, symbol_of)
+    _cover_page(pdf, pattern, title, strings)
+    _legend_pages(pdf, pattern, symbol_of, counts, strings)
+    _chart_pages(pdf, pattern, symbol_of, strings)
     return bytes(pdf.output())
 
 
-def _cover_page(pdf: FPDF, pattern: Pattern, title: str):
+def _cover_page(pdf: FPDF, pattern: Pattern, title: str, strings: dict):
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 24)
     pdf.cell(0, 14, title, align="C", new_x="LMARGIN", new_y="NEXT")
@@ -65,9 +90,7 @@ def _cover_page(pdf: FPDF, pattern: Pattern, title: str):
     pdf.set_font("Helvetica", "", 13)
     pdf.cell(
         0, 9,
-        f"{pattern.width} x {pattern.height} stitches   |   "
-        f"{len(pattern.colors)} DMC colors   |   "
-        f"about {w_cm:.0f} x {h_cm:.0f} cm on 14-count aida",
+        strings["meta"].format(w=pattern.width, h=pattern.height, n=len(pattern.colors), wcm=w_cm, hcm=h_cm),
         align="C", new_x="LMARGIN", new_y="NEXT",
     )
     pdf.ln(4)
@@ -79,10 +102,10 @@ def _cover_page(pdf: FPDF, pattern: Pattern, title: str):
     pdf.image(preview, x=(PAGE_W - img_w) / 2, y=pdf.get_y(), w=img_w, h=img_h)
 
 
-def _legend_pages(pdf: FPDF, pattern: Pattern, symbol_of: dict, counts: list):
+def _legend_pages(pdf: FPDF, pattern: Pattern, symbol_of: dict, counts: list, strings: dict):
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 18)
-    pdf.cell(0, 12, "Thread list (DMC floss)", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 12, strings["legend_heading"], new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2)
 
     row_h = 8
@@ -106,10 +129,10 @@ def _legend_pages(pdf: FPDF, pattern: Pattern, symbol_of: dict, counts: list):
         pdf.set_xy(MARGIN + row_h + 20, y)
         pdf.cell(24, row_h, f"DMC {color.code}")
         pdf.cell(80, row_h, color.name)
-        pdf.cell(0, row_h, f"{counts[color_idx]} stitches", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, row_h, f"{counts[color_idx]} {strings['stitches_suffix']}", new_x="LMARGIN", new_y="NEXT")
 
 
-def _chart_pages(pdf: FPDF, pattern: Pattern, symbol_of: dict):
+def _chart_pages(pdf: FPDF, pattern: Pattern, symbol_of: dict, strings: dict):
     grid = pattern.grid
     h, w = grid.shape
     pages_x = (w + COLS_PER_PAGE - 1) // COLS_PER_PAGE
@@ -121,10 +144,13 @@ def _chart_pages(pdf: FPDF, pattern: Pattern, symbol_of: dict):
             x1, y1 = min(x0 + COLS_PER_PAGE, w), min(y0 + ROWS_PER_PAGE, h)
             pdf.add_page()
             pdf.set_font("Helvetica", "B", 12)
-            part = f" (part {py * pages_x + px + 1} of {pages_x * pages_y})" if pages_x * pages_y > 1 else ""
+            part = (
+                strings["chart_part"].format(i=py * pages_x + px + 1, n=pages_x * pages_y)
+                if pages_x * pages_y > 1 else ""
+            )
             pdf.cell(
                 0, 8,
-                f"Chart{part} - columns {x0 + 1}-{x1}, rows {y0 + 1}-{y1}",
+                strings["chart_heading"].format(part=part, x0=x0 + 1, x1=x1, y0=y0 + 1, y1=y1),
                 new_x="LMARGIN", new_y="NEXT",
             )
             ox, oy = MARGIN + 8, pdf.get_y() + 6
