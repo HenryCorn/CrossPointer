@@ -1,0 +1,6 @@
+.venv
+eval
+tests
+requirements-dev.txt
+*.pyc
+__pycache__

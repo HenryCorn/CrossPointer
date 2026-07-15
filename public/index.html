@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrossPointer — Turn your photo into a cross-stitch pattern</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>🧵 CrossPointer</h1>
+    <p class="subtitle">Turn any photo into a cross-stitch pattern you can print and stitch.</p>
+  </header>
+
+  <!-- Step 1: choose photo -->
+  <section id="screen-upload">
+    <div id="dropzone">
+      <p class="step-label">Step 1 of 2</p>
+      <label for="file-input" class="big-button" id="choose-button">
+        📷 Choose your photo
+      </label>
+      <input type="file" id="file-input" accept="image/*">
+      <p class="hint">or drag a photo here</p>
+    </div>
+    <p class="privacy">Your photo is only used to make the pattern.<br>It is never saved or shared.</p>
+  </section>
+
+  <!-- Step 2: options -->
+  <section id="screen-options" hidden>
+    <p class="step-label">Step 2 of 2</p>
+    <div class="chosen-photo">
+      <img id="thumbnail" alt="Your chosen photo">
+      <button type="button" id="change-photo" class="link-button">Choose a different photo</button>
+    </div>
+
+    <fieldset>
+      <legend>How big should the pattern be?</legend>
+      <div class="choices" id="size-choices">
+        <button type="button" data-value="small">Small<span>about 11 cm — quick to stitch</span></button>
+        <button type="button" data-value="medium" class="selected">Medium<span>about 18 cm — most popular</span></button>
+        <button type="button" data-value="large">Large<span>about 27 cm — lots of detail</span></button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>How many thread colors?</legend>
+      <div class="choices" id="color-choices">
+        <button type="button" data-value="few">Few<span>15 colors — simpler to stitch</span></button>
+        <button type="button" data-value="normal" class="selected">Normal<span>30 colors — most popular</span></button>
+        <button type="button" data-value="many">Many<span>50 colors — prettiest result</span></button>
+      </div>
+    </fieldset>
+
+    <button type="button" id="generate-button" class="big-button">✨ Make my pattern</button>
+  </section>
+
+  <!-- Loading -->
+  <section id="screen-loading" hidden aria-live="polite">
+    <div class="spinner" role="img" aria-label="Working"></div>
+    <p class="loading-text">Making your pattern&hellip;</p>
+    <p class="hint">This usually takes less than a minute. Please keep this page open.</p>
+  </section>
+
+  <!-- Result -->
+  <section id="screen-result" hidden>
+    <h2>🎉 Your pattern is ready!</h2>
+    <p id="result-stats" class="stats"></p>
+    <img id="result-preview" alt="Preview of your cross-stitch pattern">
+    <div class="downloads">
+      <button type="button" id="download-pdf" class="big-button">⬇️ Download pattern (PDF)</button>
+      <button type="button" id="download-png" class="big-button secondary">⬇️ Download chart picture</button>
+    </div>
+    <p class="hint">The PDF has everything you need: the chart, the list of DMC threads to buy, and the finished size.</p>
+    <button type="button" id="start-over" class="link-button">Start over with a new photo</button>
+  </section>
+
+  <!-- Error -->
+  <section id="screen-error" hidden aria-live="polite">
+    <h2>😟 Something went wrong</h2>
+    <p id="error-message" class="error-text"></p>
+    <button type="button" id="try-again" class="big-button">Try again</button>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
